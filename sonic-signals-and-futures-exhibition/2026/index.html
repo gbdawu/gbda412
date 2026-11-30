@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBDA 412 - Sonic Signals and Futures Exhibition</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+            background: linear-gradient(135deg, #1b142c 0%, #351c4d 50%, #5c2554 100%);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Drifting geometric dot + grid pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: -50%;
+            width: 200%;
+            height: 200%;
+            background-image:
+                radial-gradient(rgba(255, 214, 153, 0.28) 2px, transparent 2px),
+                linear-gradient(to right, rgba(255, 196, 130, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 196, 130, 0.08) 1px, transparent 1px);
+            background-size: 48px 48px, 48px 48px, 48px 48px;
+            will-change: transform;
+            animation: driftPattern 22s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ambient moving light orbs behind the UI */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: -25%;
+            width: 150%;
+            height: 150%;
+            background:
+                radial-gradient(circle at 25% 30%, rgba(255, 138, 101, 0.34) 0%, transparent 45%),
+                radial-gradient(circle at 75% 70%, rgba(38, 198, 218, 0.28) 0%, transparent 50%),
+                radial-gradient(circle at 60% 20%, rgba(236, 64, 122, 0.30) 0%, transparent 40%);
+            will-change: transform;
+            animation: floatGlow 12s ease-in-out infinite alternate;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes driftPattern {
+            0% {
+                transform: translate3d(0, 0, 0) rotate(-12deg);
+            }
+            100% {
+                transform: translate3d(192px, 96px, 0) rotate(-12deg);
+            }
+        }
+
+        @keyframes floatGlow {
+            0% {
+                transform: translate3d(-6%, -4%, 0) scale(1);
+            }
+            50% {
+                transform: translate3d(6%, 4%, 0) scale(1.08);
+            }
+            100% {
+                transform: translate3d(-4%, 6%, 0) scale(1.03);
+            }
+        }
+
+        #app {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: rgba(20, 12, 34, 0.55);
+            overflow-y: auto;
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .sidebar-header {
+            padding: 30px 20px;
+            background: rgba(20, 12, 34, 0.35);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .sidebar-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+
+        .sidebar-header p {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .song-list {
+            padding: 10px;
+        }
+
+        .song-item {
+            padding: 15px;
+            margin-bottom: 5px;
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .song-item:hover {
+            background: rgba(255, 255, 255, 0.14);
+            transform: translateX(5px);
+        }
+
+        .song-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 214, 153, 0.55);
+        }
+
+        .song-item-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+
+        .song-item-student {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 5px;
+        }
+
+        .song-item-platform {
+            display: inline-block;
+            font-size: 11px;
+            padding: 3px 8px;
+            background: rgba(255, 196, 130, 0.28);
+            color: #ffffff;
+            border-radius: 12px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .player-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 32px 40px;
+    overflow-y: auto;
+}
+
+.player-content {
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+    margin-top: 0;
+}
+
+.media-container iframe {
+    width: 100%;
+    height: 520px;
+    border: none;
+    border-radius: 8px;
+    display: block;
+    background: #ffffff;
+}
+
+        .current-song-info {
+            max-width: 800px;
+            margin: 0 auto 30px auto;
+        }
+
+        .current-song-title {
+            font-size: 36px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .current-song-student {
+            font-size: 20px;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .current-song-description {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.95);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .platform-badge {
+            display: inline-block;
+            font-size: 14px;
+            padding: 8px 16px;
+            color: #ffffff;
+            background: rgba(255, 196, 130, 0.32);
+            border: 1px solid rgba(255, 214, 153, 0.5);
+            border-radius: 20px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+.media-container {
+    width: 100%;
+    margin: 24px 0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    padding: 16px;
+    display: block;
+    box-sizing: border-box;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.media-container iframe {
+    width: 100%;
+    height: 450px;
+    border: none;
+    border-radius: 8px;
+    display: block;
+    background: #ffffff;
+}
+
+.media-container iframe.sequencer-frame {
+    height: 680px;
+}
+
+@media (max-width: 768px) {
+    .player-area {
+        padding: 20px 16px;
+    }
+
+    .media-container iframe.sequencer-frame {
+        height: 520px;
+    }
+}
+        .media-container audio {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .media-container video {
+            width: 100%;
+            max-width: 640px;
+            max-height: 360px;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .media-container iframe {
+            width: 100%;
+            height: 450px;
+            border: none;
+            border-radius: 8px;
+            display: block;
+            background: #ffffff;
+            filter: none;
+            opacity: 1;
+        }
+
+        .controls {
+            background: rgba(20, 12, 34, 0.65);
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.22);
+            border: none;
+            color: #fff;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.34);
+            transform: scale(1.1);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .control-btn:disabled:hover {
+            transform: scale(1);
+        }
+
+        .control-btn.play-btn {
+            width: 60px;
+            height: 60px;
+            background: #ffffff;
+            color: #351c4d;
+            font-size: 24px;
+        }
+
+        .control-info {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .no-song {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .no-song h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+
+        /* Scrollbar styling */
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div class="main-container">
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h1>GBDA 412 - Sonic Signals and Futures Exhibition 2026</h1>
+                    <!-- <p>{{ songs.length }} amazing creations</p> -->
+                </div>
+                <div class="song-list">
+                    <div v-for="(song, index) in songs" :key="index" class="song-item"
+                        :class="{ active: currentIndex === index }" @click="selectSong(index)">
+                        <div class="song-item-title">{{ song.songTitle }}</div>
+                        <div class="song-item-student">by {{ song.studentName }}</div>
+                        <span class="song-item-platform">{{ song.platform }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="player-area">
+                <div class="player-content" v-if="currentSong">
+
+
+                    <div class="media-container">
+                        <audio
+                            v-if="['mp3', 'wav', 'm4a', 'ElevenLabs & mp3', 'Strava & midi', 'Suno exported to m4a', 'Suno and Bandlab exported to WAV'].includes(currentSong.platform)"
+                            controls controlsList="nodownload">
+
+                            <source v-if="currentSong.platform === 'ElevenLabs & mp3'"
+                                :src="'songs/' + currentSong.source" type="audio/mpeg" />
+                            <source v-if="currentSong.platform === 'Strava & midi'" :src="'songs/' + currentSong.source"
+                                type="audio/mpeg" />
+                            <source v-if="currentSong.platform === 'midi'" :src="'songs/' + currentSong.source"
+                                type="audio/mpeg" />
+                            <source v-if="currentSong.platform === 'Suno exported to m4a'"
+                                :src="'songs/' + currentSong.source" type="audio/mpeg" />
+                            <source v-if="currentSong.platform === 'Suno and Bandlab exported to WAV'"
+                                :src="'songs/' + currentSong.source" type="audio/wav" />
+
+                        </audio>
+
+                        <video v-else-if="currentSong.platform === 'Elevenlabs and mp4 Video'"
+                            :src="'songs/' + currentSong.source" controls controlsList="nodownload" width="500px">
+                        </video>
+
+                        <video v-else-if="currentSong.platform === 'VCV Rack and Teachable Machine'"
+                            :src="'songs/' + currentSong.source" controls controlsList="nodownload" width="500px">
+                        </video>
+
+
+                        <iframe v-else-if="currentSong.platform === 'suno'"
+                            :src="getEmbedUrl(currentSong.source, 'suno')"
+                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+
+                        <iframe v-else-if="currentSong.platform === 'BandLab & Strava'"
+                            :src="getEmbedUrl(currentSong.source, 'bandlab')"
+                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+
+
+                        <iframe v-else-if="currentSong.platform === 'elevenlabs'"
+                            :src="getEmbedUrl(currentSong.source, 'elevenlabs')" allow="autoplay">
+                        </iframe>
+
+<iframe
+    v-else-if="currentSong.platform === 'Strava & Online Sequencer'"
+    class="sequencer-frame"
+    :src="getEmbedUrl(currentSong.source, 'Strava & Online Sequencer')">
+</iframe>
+                    </div>
+                    <div class="current-song-info">
+                        <h2 class="current-song-title">{{ currentSong.songTitle }}</h2>
+                        <p class="current-song-student">by {{ currentSong.studentName }}</p>
+                        <p class="current-song-description">{{ currentSong.description }}</p>
+                        <span class="platform-badge">{{ currentSong.platform }}</span>
+                    </div>
+                </div>
+
+                <div class="no-song" v-else>
+                    <h2>Welcome!</h2>
+                    <p>Select a song from the list to start listening</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" @click="previousSong" :disabled="currentIndex === null">
+                ⏮
+            </button>
+            <div class="control-info" v-if="currentIndex !== null">
+                {{ currentIndex + 1 }} / {{ songs.length }}
+            </div>
+            <button class="control-btn" @click="nextSong" :disabled="currentIndex === null">
+                ⏭
+            </button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
